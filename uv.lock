@@ -3052,7 +3052,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.12.0" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "sentry-sdk", marker = "extra == 'sentry'", specifier = ">=3.0.1,<4" },
-    { name = "zabbix-utils", extras = ["async"], specifier = ">=2.0.4" },
+    { name = "zabbix-utils", extras = ["async"], specifier = ">=2.0.5" },
 ]
 provides-extras = ["sentry"]
 
@@ -3070,11 +3070,11 @@ dev = [
 
 [[package]]
 name = "zabbix-utils"
-version = "2.0.4"
+version = "2.0.5"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/76/d6/5e52b23074938833bf37426940965597eb8057bf5860014deda997b3c317/zabbix_utils-2.0.4.tar.gz", hash = "sha256:e46b15c5b51ade4692aa009939372bce68871cf64d6572e96e8cb193cb0590ea", size = 28658, upload-time = "2025-12-17T10:29:50.067Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6b/65/24bfe2575d5b626546ad55d034e02f2bed43d556eb8cb5e72b340e345e18/zabbix_utils-2.0.5.tar.gz", hash = "sha256:824facd0f87ddb57397528b2c9568036f394f8fc88a4709ec92f15a0a8b6f14f", size = 39431, upload-time = "2026-11-13T12:29:11.051Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/64/e5/9c655df064fa6fdf1796db5c6e5505b7d19695ce8fda34dab326a84f86cf/zabbix_utils-2.0.4-py3-none-any.whl", hash = "sha256:103e07c54d37c775781d7030788a5f9b2a361420963d7a458feae96892fb4c48", size = 37833, upload-time = "2025-12-17T10:29:48.293Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/62/455e06a86e54a4e1e06dac76ef6de81576b39072ec84a3497953314af0bb/zabbix_utils-2.0.5-py3-none-any.whl", hash = "sha256:d248c503d524a2e3e0f345730ba498043a30c7af78602d0dd215e22aa15f8090", size = 38011, upload-time = "2026-11-13T12:29:09.466Z" },
 ]
 
 [package.optional-dependencies]
