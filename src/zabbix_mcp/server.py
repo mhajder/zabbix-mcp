@@ -100,16 +100,50 @@ async def zabbix_lifespan(_server: FastMCP) -> AsyncGenerator[dict]:
         await ZabbixClient(ZABBIX_CONFIG).close()
 
 
+# The instructions deliberately name no tool that READ_ONLY_MODE or
+# DISABLED_TAGS can withhold. The client already sends the model the tools it
+# can call; a second, static list here contradicts that one whenever tools are
+# hidden, and a model trusts a list of tool names over a caveat in front of it.
+_READ_ONLY_NOTICE = """\
+## This server is running in READ-ONLY mode
+It cannot change anything in Zabbix, whatever the user confirms: no write tool
+is registered. Changes must be made by an operator outside this server.
+
+"""
+
+_INSTRUCTIONS = """\
+This MCP server connects to the Zabbix API. Its tools cover hosts, host
+groups, templates, triggers, items, history and trends, problems, events,
+users, proxies, maintenance periods, and more. The server configuration
+decides which of them you can call: your tool list is the authority, not
+this description.
+
+## Working with the Zabbix API
+- Objects are referenced by numeric IDs (host, group, item, trigger IDs).
+  Resolve names to IDs first; lookups take `search` for a LIKE match, e.g.
+  {'host': 'web'}. An ID filter given as an empty list matches nothing - omit
+  it to match everything.
+- Metric data is read by item ID: find a host's items first, then read history
+  (raw values) or trends (hourly min/avg/max, cheaper for long ranges).
+- Times (`time_from`, `time_till`, `clock` in results) are Unix timestamps in
+  seconds.
+- List results report `count`, `total` and `has_more`; page with `limit` and
+  `offset`. When only the number matters, `count_output` returns just the
+  total."""
+
+
+def _build_instructions() -> str:
+    """Assemble the server instructions for the configuration actually in force."""
+
+    notice = _READ_ONLY_NOTICE if ZABBIX_CONFIG.read_only_mode else ""
+    return notice + _INSTRUCTIONS
+
+
 # Initialize FastMCP server
 mcp = FastMCP(
     name="Zabbix MCP Server",
     version=__version__,
-    instructions=(
-        "This MCP server exposes tools for interacting with the Zabbix API, "
-        "supporting both read and write operations if not in read-only mode. "
-        "Use these tools to manage hosts, templates, triggers, items, problems, "
-        "events, users, proxies, maintenance periods, and more."
-    ),
+    instructions=_build_instructions(),
     auth=auth_provider,
     lifespan=zabbix_lifespan,
 )

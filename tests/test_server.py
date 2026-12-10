@@ -9,6 +9,7 @@ see them.
 import importlib
 import importlib.metadata
 import logging
+import re
 import sys
 from unittest.mock import MagicMock
 
@@ -126,6 +127,48 @@ async def test_disabled_tags_hide_matching_tools(load_server, caplog):
     # Host groups carry their own tag.
     assert {"hostgroup_get", "item_get"} <= names
     assert "Disabled tags configured" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"READ_ONLY_MODE": "true"},
+        {"DISABLED_TAGS": "user,script"},
+        {"DISABLED_TAGS": "host,user,maintenance"},
+    ],
+)
+@pytest.mark.asyncio
+async def test_instructions_name_no_withheld_tool(load_server, env):
+    """A model offers a change it cannot make when the instructions name its tool."""
+    every_tool = await tool_names(load_server())
+    server = load_server(**env)
+    withheld = every_tool - await tool_names(server)
+    words = set(re.findall(r"\w+", server.mcp.instructions))
+
+    assert withheld
+    assert not withheld & words
+
+
+def test_read_only_instructions_state_the_limit_as_fact(load_server):
+    server = load_server(register_tools=False, READ_ONLY_MODE="true")
+
+    assert "READ-ONLY mode" in server.mcp.instructions
+    assert "whatever the user confirms" in " ".join(server.mcp.instructions.split())
+
+
+def test_default_instructions_claim_no_read_only_mode(load_server):
+    instructions = load_server(register_tools=False).mcp.instructions
+
+    assert "READ-ONLY" not in instructions
+    assert "your tool list is the authority" in instructions
+
+
+def test_instructions_explain_ids_times_and_paging(load_server):
+    instructions = load_server(register_tools=False).mcp.instructions
+
+    assert "an empty list matches nothing" in " ".join(instructions.split()).lower()
+    assert "Unix timestamps" in instructions
+    assert "`has_more`" in instructions
 
 
 @pytest.mark.parametrize(
