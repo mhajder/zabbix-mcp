@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.10.0](https://github.com/mhajder/zabbix-mcp/compare/v0.9.0...v0.10.0) (2026-12-10)
+
+
+### 🚀 Features
+
+* support Zabbix 8.0 ([50ce04b](https://github.com/mhajder/zabbix-mcp/commit/50ce04b6d7d3be3e67346b46f5f9ee709c005397))
+* Zabbix 8.0 history, item and import support ([77f454b](https://github.com/mhajder/zabbix-mcp/commit/77f454b4fdfeec7cd75e79bade043c7ac9c331f7))
+
+
+### 📦 Build
+
+* **deps:** bump astral-sh/uv ([#104](https://github.com/mhajder/zabbix-mcp/issues/104)) ([6ca0fca](https://github.com/mhajder/zabbix-mcp/commit/6ca0fca6840ac56d385299739a3bc2c7f6e2153e))
+* **deps:** bump the uv-dependencies group across 1 directory with 2 updates ([#108](https://github.com/mhajder/zabbix-mcp/issues/108)) ([cbabb79](https://github.com/mhajder/zabbix-mcp/commit/cbabb799d0f09d0f437530ac1c6d23a8e865a94f))
+
 ## [0.9.0](https://github.com/mhajder/zabbix-mcp/compare/v0.8.0...v0.9.0) (2026-11-28)
 
 
