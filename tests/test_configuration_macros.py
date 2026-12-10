@@ -2,6 +2,7 @@
 
 import pytest
 from fastmcp.exceptions import ToolError
+from zabbix_utils.types import APIVersion
 
 pytestmark = pytest.mark.asyncio
 
@@ -83,6 +84,30 @@ async def test_import_delete_missing_only_where_zabbix_allows_it(call_tool, zabb
     # Not supported for these, and Zabbix fails the whole import on it.
     for name in ("hosts", "templates", "host_groups", "mediaTypes"):
         assert "deleteMissing" not in rules[name]
+
+
+async def test_import_default_rules_skip_8_0_types_on_older_servers(call_tool, zabbix):
+    """Zabbix before 8.0 fails the import on rule keys it does not know."""
+    zabbix.on("configuration.import", True)
+
+    await call_tool("configuration_import", {"content": "{}"})
+
+    rules = zabbix.params("configuration.import")[0]["rules"]
+    assert "dashboards" not in rules
+    assert "global_regexes" not in rules
+
+
+async def test_import_default_rules_cover_8_0_types(call_tool, zabbix):
+    zabbix.version = APIVersion("8.0.0")
+    zabbix.on("configuration.import", True)
+
+    await call_tool("configuration_import", {"content": "{}", "delete_missing": True})
+
+    rules = zabbix.params("configuration.import")[0]["rules"]
+    # Neither accepts deleteMissing.
+    expected = {"createMissing": True, "updateExisting": True}
+    assert rules["dashboards"] == expected
+    assert rules["global_regexes"] == expected
 
 
 async def test_import_custom_rules_are_sent_as_given(call_tool, zabbix):

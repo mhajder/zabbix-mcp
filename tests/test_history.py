@@ -2,6 +2,7 @@
 
 import pytest
 from fastmcp.exceptions import ToolError
+from zabbix_utils.types import APIVersion
 
 pytestmark = pytest.mark.asyncio
 
@@ -97,6 +98,61 @@ async def test_item_lookup_failure_is_not_reported_as_missing_items(call_tool, z
 
     with pytest.raises(ToolError, match=r"^Error retrieving history: TimeoutError$"):
         await call_tool("history_get", {"itemids": ["1"]})
+
+
+@pytest.mark.parametrize(("max_value_size", "sent"), [(1048576, 1048576), (0, None)])
+async def test_zabbix_8_binary_history_sends_max_value_size(
+    call_tool, zabbix, max_value_size, sent
+):
+    """Zabbix 8.0 cuts binary values at 64 KiB; null lifts the limit."""
+    zabbix.version = APIVersion("8.0.0")
+    zabbix.on("item.get", [{"itemid": "1", "value_type": "5"}])
+    zabbix.on("history.get", [])
+
+    await call_tool("history_get", {"itemids": ["1"], "max_value_size": max_value_size})
+
+    (params,) = zabbix.params("history.get")
+    assert params["history"] == 5
+    assert params["maxValueSize"] == sent
+    assert "maxValueSize" in params
+
+
+async def test_max_value_size_is_left_to_zabbix_when_unset(call_tool, zabbix):
+    zabbix.version = APIVersion("8.0.0")
+    zabbix.on("history.get", [])
+
+    await call_tool("history_get", {"itemids": ["1"], "history": 6})
+
+    assert "maxValueSize" not in zabbix.params("history.get")[0]
+
+
+@pytest.mark.parametrize(("version", "history"), [("7.4.0", 5), ("8.0.0", 0)])
+async def test_max_value_size_is_not_sent_where_zabbix_rejects_it(
+    call_tool, zabbix, version, history
+):
+    """Before 8.0, and for non-binary/JSON types, it is an unknown parameter."""
+    zabbix.version = APIVersion(version)
+    zabbix.on("history.get", [])
+
+    await call_tool(
+        "history_get", {"itemids": ["1"], "history": history, "max_value_size": 10}
+    )
+
+    assert "maxValueSize" not in zabbix.params("history.get")[0]
+
+
+async def test_max_value_size_is_not_sent_with_count_output(call_tool, zabbix):
+    zabbix.version = APIVersion("8.0.0")
+    zabbix.on("history.get", "3")
+
+    await call_tool(
+        "history_get",
+        {"itemids": ["1"], "history": 5, "max_value_size": 0, "count_output": True},
+    )
+
+    assert zabbix.params("history.get") == [
+        {"itemids": ["1"], "history": 5, "countOutput": True}
+    ]
 
 
 async def test_trend_get(call_tool, zabbix):

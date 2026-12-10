@@ -143,8 +143,8 @@ def register_items_tools(mcp, config: ZabbixConfig):
                   - itemid: Unique item ID
                   - name: Item name (e.g., 'CPU load average')
                   - key_: Item key (e.g., 'system.cpu.load')
-                  - type: Collection method (0=Zabbix agent, 2=trapper, 7=Zabbix agent (active), 20=SNMP agent, etc.)
-                  - value_type: Data type (0=numeric float, 1=character, 2=log, 3=numeric unsigned, 4=text)
+                  - type: Collection method (0=Zabbix agent, 2=trapper, 7=Zabbix agent (active), 20=SNMP agent, 22=Browser, 24=Telemetry query (Zabbix 8.0+), etc.)
+                  - value_type: Data type (0=numeric float, 1=character, 2=log, 3=numeric unsigned, 4=text, 5=binary, 6=JSON (Zabbix 8.0+))
                   - status: 0=enabled, 1=disabled
                   - delay: Collection interval, e.g. '1m' (0 for trapper and dependent items)
 
@@ -226,7 +226,7 @@ def register_items_tools(mcp, config: ZabbixConfig):
         value_type: Annotated[
             int,
             Field(
-                description="Value type (0=float, 1=char, 2=log, 3=unsigned, 4=text)."
+                description="Value type (0=float, 1=char, 2=log, 3=unsigned, 4=text, 6=JSON on Zabbix 8.0+)."
             ),
         ],
         delay: Annotated[
@@ -275,12 +275,15 @@ def register_items_tools(mcp, config: ZabbixConfig):
                    - 19 = HTTP agent
                    - 20 = SNMP agent
                    - 21 = Script
+                   Telemetry query items (24, Zabbix 8.0+) need a 'query' this tool does
+                   not set; create them with configuration_import instead.
             value_type: Data type of collected values:
                         - 0 = Numeric (float)
                         - 1 = Character string
                         - 2 = Log
                         - 3 = Numeric (unsigned)
                         - 4 = Text
+                        - 6 = JSON (Zabbix 8.0+)
             delay: Collection interval. Default '1m'. Use time suffixes like '30s', '5m', '1h'.
                    Must be '0' for trapper (type 2) and dependent (type 18) items, which are
                    pushed rather than polled - Zabbix rejects any other value for them.

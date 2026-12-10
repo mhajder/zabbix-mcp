@@ -32,11 +32,17 @@ _IMPORTABLE = (
     "valueMaps",
 )
 
+# Added in Zabbix 8.0. Older servers reject unknown rule keys.
+_IMPORTABLE_8_0 = ("dashboards", "global_regexes")
+
 # Not every type accepts every flag, and sending an unsupported one is a hard
-# error. Both sets were read back from a Zabbix 7.4 server, not from the docs.
+# error. Both sets were read back from a Zabbix 7.4 server and match the 8.0
+# configuration.import reference.
 _NO_UPDATE = frozenset({"templateLinkage"})
 _NO_DELETE = frozenset(
     {
+        "dashboards",
+        "global_regexes",
         "host_groups",
         "hosts",
         "images",
@@ -48,17 +54,22 @@ _NO_DELETE = frozenset(
 )
 
 
-def _default_import_rules(delete_missing: bool) -> dict[str, dict[str, bool]]:
+def _default_import_rules(
+    delete_missing: bool, *, zabbix_8_0: bool
+) -> dict[str, dict[str, bool]]:
     """Build permissive import rules covering every supported object type.
 
     Args:
         delete_missing: Whether to also remove objects absent from the import.
+        zabbix_8_0: Whether the server is Zabbix 8.0 or newer, which adds the
+            dashboards and global_regexes rules.
 
     Returns:
         dict: Rules keyed by object type, as configuration.import expects.
     """
+    names = _IMPORTABLE + _IMPORTABLE_8_0 if zabbix_8_0 else _IMPORTABLE
     rules: dict[str, dict[str, bool]] = {}
-    for name in _IMPORTABLE:
+    for name in names:
         rule = {"createMissing": True}
         if name not in _NO_UPDATE:
             rule["updateExisting"] = True
@@ -227,7 +238,9 @@ def register_configuration_tools(mcp, config: ZabbixConfig):
                    this and applies nothing for object types the rules do not mention,
                    so omitting it silently imports nothing. When not given, a default
                    of createMissing + updateExisting for every supported object type is
-                   sent.
+                   sent. On Zabbix 8.0+ that includes dashboards and global regular
+                   expressions; updating either replaces it fully (dashboard pages
+                   and widgets, regex subexpressions).
             delete_missing: Extends the *default* rules with deleteMissing, removing
                    objects that exist in Zabbix but not in the import. Has no effect if
                    'rules' is supplied explicitly.
@@ -242,16 +255,19 @@ def register_configuration_tools(mcp, config: ZabbixConfig):
         """
         try:
             await ctx.info("Importing configuration...")
-            import_rules = (
-                rules if rules is not None else _default_import_rules(delete_missing)
-            )
-            params: dict[str, Any] = {
-                "format": format_type,
-                "source": content,
-                "rules": import_rules,
-            }
-
             async with ZabbixClient(config) as api:
+                import_rules = (
+                    rules
+                    if rules is not None
+                    else _default_import_rules(
+                        delete_missing, zabbix_8_0=api.version >= 8.0
+                    )
+                )
+                params: dict[str, Any] = {
+                    "format": format_type,
+                    "source": content,
+                    "rules": import_rules,
+                }
                 result = await api.configuration.import_(**params)
                 return {"result": result, "success": True}
         except Exception as e:

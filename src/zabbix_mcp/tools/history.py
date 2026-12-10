@@ -13,6 +13,9 @@ from zabbix_mcp.tools.errors import fail
 from zabbix_mcp.tools.pagination import fetch_total
 from zabbix_mcp.zabbix_client import ZabbixClient
 
+# history.get value types that Zabbix 8.0 truncates to maxValueSize bytes.
+_SIZE_LIMITED_TYPES = frozenset({5, 6})
+
 
 async def _detect_value_type(api: Any, itemids: list[str]) -> int:
     """Look up which history table the given items store their values in.
@@ -68,7 +71,7 @@ def register_history_tools(mcp, config: ZabbixConfig):
             int | None,
             Field(
                 default=None,
-                description="Storage type to read: 0=float, 1=char, 2=log, 3=unsigned, 4=text. Must match the items' value_type or Zabbix returns nothing. Detected from the items when omitted.",
+                description="Storage type to read: 0=float, 1=char, 2=log, 3=unsigned, 4=text, 5=binary, 6=JSON (Zabbix 8.0+). Must match the items' value_type or Zabbix returns nothing. Detected from the items when omitted.",
             ),
         ] = None,
         time_from: Annotated[int | None, Field(default=None)] = None,
@@ -81,6 +84,15 @@ def register_history_tools(mcp, config: ZabbixConfig):
                 ge=1,
             ),
         ] = 100,
+        max_value_size: Annotated[
+            int | None,
+            Field(
+                default=None,
+                description="Zabbix 8.0+, binary (5) and JSON (6) history only: maximum bytes returned per value. Unset keeps the Zabbix default of 65536; 0 removes the limit.",
+                ge=0,
+                le=134217728,
+            ),
+        ] = None,
         sortfield: Annotated[str, Field(default="clock")] = "clock",
         sortorder: Annotated[str, Field(default="DESC")] = "DESC",
         count_output: Annotated[
@@ -109,9 +121,16 @@ def register_history_tools(mcp, config: ZabbixConfig):
                     - 2 = Log data
                     - 3 = Unsigned numeric values
                     - 4 = Text data
+                    - 5 = Binary data (base64 encoded)
+                    - 6 = JSON data (Zabbix 8.0+)
             time_from: Unix timestamp to get history from this time onwards.
             time_till: Unix timestamp to get history up to this time.
             limit: Maximum number of results to return (default 100). Set higher for more results.
+            max_value_size: Zabbix 8.0 cuts binary and JSON values to 65536 bytes by
+                    default, without marking them as cut. Raise this to read larger
+                    values, or pass 0 for no limit. Large values fill the context
+                    quickly, so prefer a small limit. Ignored for other history types
+                    and on servers older than 8.0, which never truncate.
             sortfield: Field to sort by (default 'clock' = timestamp).
             sortorder: Sort direction - 'ASC' (oldest first) or 'DESC' (newest first). Default is DESC.
 
@@ -143,6 +162,14 @@ def register_history_tools(mcp, config: ZabbixConfig):
 
                 if count_output:
                     return {"total": await fetch_total(api.history, filters)}
+
+                if (
+                    max_value_size is not None
+                    and filters["history"] in _SIZE_LIMITED_TYPES
+                    and api.version >= 8.0
+                ):
+                    # Zabbix spells "no limit" as null.
+                    filters["maxValueSize"] = max_value_size or None
 
                 values = await api.history.get(
                     **filters,
