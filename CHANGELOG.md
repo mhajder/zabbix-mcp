@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/mhajder/zabbix-mcp/compare/v0.10.0...v0.10.1) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **server:** stop listing tools in the MCP instructions ([cf623e0](https://github.com/mhajder/zabbix-mcp/commit/cf623e0f6174aca05281a598901dcaa90d87716b))
+
 ## [0.10.0](https://github.com/mhajder/zabbix-mcp/compare/v0.9.0...v0.10.0) (2026-12-10)
 
 
