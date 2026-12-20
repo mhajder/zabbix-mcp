@@ -1,6 +1,5 @@
 import os
 from collections.abc import Callable
-from typing import TypeVar
 
 TRUTHY_VALUES = ("true", "1", "yes", "on")
 FALSY_VALUES = ("false", "0", "no", "off")
@@ -75,12 +74,9 @@ def env_str(name: str, default: str | None = None) -> str | None:
     return raw.strip()
 
 
-_Number = TypeVar("_Number", int, float)
-
-
-def _env_number(
-    name: str, default: _Number, cast: Callable[[str], _Number], kind: str
-) -> _Number:
+def _env_number[Number: (int, float)](
+    name: str, default: Number, cast: Callable[[str], Number], kind: str
+) -> Number:
     """Read a numeric environment variable, treating a blank value as unset."""
     raw = os.getenv(name)
     if raw is None or not raw.strip():
